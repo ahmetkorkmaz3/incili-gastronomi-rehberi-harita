@@ -7,3 +7,6 @@ dist
 
 # Screenshots and snapshots from the Playwright test tools
 .playwright-mcp/
+
+# SEO audit output (seo-playbook skill)
+docs/seo/

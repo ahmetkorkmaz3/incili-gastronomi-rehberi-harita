@@ -4,6 +4,7 @@ import { pearlRow } from './pins';
 import { escapeHtml } from './escape';
 import { describe, placeName, priceText } from './describe';
 import { loadPhotos } from './photos';
+import { mapsUrl, telUrl } from './seo';
 import type { Photo } from './photos';
 
 let current: HTMLElement | null = null;
@@ -14,14 +15,8 @@ const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape') closeModal();
 };
 
-/** A Google Maps link for the restaurant. With a place id it opens that exact place. It opens the app on a phone. */
-export function mapsUrl(r: Restaurant): string {
-  const q = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name}, ${r.address}, ${r.city}`)}`;
-  return r.placeId ? `${q}&query_place_id=${encodeURIComponent(r.placeId)}` : q;
-}
-
-/** A tel: link. Only the digits and a leading plus stay. */
-export const telUrl = (phone: string): string => `tel:${phone.replace(/[^\d+]/g, '')}`;
+// The links are in seo.ts, because the static restaurant pages use them too.
+export { mapsUrl, telUrl };
 
 const row = (label: string, value: string) =>
   `<div class="info__row"><dt>${label}</dt><dd>${value}</dd></div>`;

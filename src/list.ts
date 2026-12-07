@@ -51,11 +51,17 @@ export interface ListState {
   visited?: Set<string>;
   /** The text when there is no item. */
   empty?: string;
+  /** The page of a restaurant. With it, a card is a link to that page, so bots can follow it. */
+  href?: (r: Restaurant) => string;
 }
+
+/** A click that the browser handles itself: a new tab, a new window or a download. */
+const isOwnClick = (e: MouseEvent): boolean => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
 export const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-function cardHtml(r: Restaurant, selected: boolean): string {
+/** The inside of one card. The static list in index.html uses it too (seo.ts). */
+export function cardHtml(r: Restaurant, selected: boolean): string {
   const cat = categoryInfo(r.category);
   const meta = [placeName(r), r.price, r.cuisine].filter(Boolean).map(escapeHtml).join(' · ');
   return `
@@ -100,12 +106,23 @@ export function renderList(el: HTMLElement, items: Restaurant[], events: ListEve
     const card = document.createElement('div');
     card.className = `card card--${r.category}${selected ? ' is-selected' : ''}${went ? ' is-visited' : ''}`;
     card.dataset.id = r.id;
-    const hit = document.createElement('button');
-    hit.type = 'button';
+    // A link when the restaurant has a page. The app keeps the click and the page stays for bots and new tabs.
+    const hit = state.href ? document.createElement('a') : document.createElement('button');
+    if (hit instanceof HTMLAnchorElement) {
+      hit.href = state.href!(r);
+      hit.title = `${r.name}, ${r.city}`;
+    } else hit.type = 'button';
     hit.className = 'card__hit';
     if (selected) hit.setAttribute('aria-current', 'true');
     hit.innerHTML = cardHtml(r, selected);
-    hit.addEventListener('click', () => (selected ? events.onOpen(r) : events.onSelect(r)));
+    hit.addEventListener('click', (e) => {
+      if (hit instanceof HTMLAnchorElement) {
+        if (isOwnClick(e as MouseEvent)) return;
+        e.preventDefault();
+      }
+      if (selected) events.onOpen(r);
+      else events.onSelect(r);
+    });
     hit.addEventListener('focus', () => events.onHover(r));
     hit.addEventListener('blur', () => events.onHover(null));
     card.addEventListener('mouseenter', () => events.onHover(r));
