@@ -136,6 +136,15 @@ Bu anahtar sitenin JavaScript dosyasına girer ve herkes görebilir. Bu yüzden 
 | `src/checklist.ts` | Gittiklerim kontrol listesi. |
 | `src/share.ts` | Paylaşım görseli ve paylaşım penceresi. |
 
+## Ölçüm (Cloudflare Web Analytics)
+
+Yayındaki site Cloudflare Web Analytics betiğini yükler. Yerel geliştirmede (`npm run dev`) betik yüklenmez. Kod `src/analytics.ts` dosyasındadır ve Michelin haritasındaki kodla aynıdır.
+
+- İki site de aynı alan adında yayınlanır: `ahmetkorkmaz3.github.io`. Cloudflare siteleri alan adına göre ayırır. Bu yüzden iki site aynı anahtarı kullanır.
+- Panel: dash.cloudflare.com → **Analytics & Logs → Web Analytics** → `ahmetkorkmaz3.github.io`. Bu sitenin ziyaretlerini görmek için yolu `/incili-gastronomi-rehberi-harita/` ile filtreleyin.
+- Betik çerez kullanmaz. Bu yüzden site çerez onayı istemez.
+- Betik, adresin sayfa yenilenmeden değişmesini (`?restoran=…`, `?kategori=…`) de sayfa görüntülemesi olarak sayar.
+
 ## Türkiye haritası
 
 Harita Türkiye şeklini `public/data/turkey.json` dosyasından çizer. Kaynak: [geoBoundaries](https://www.geoboundaries.org/) `gbOpen/TUR/ADM1`. Veri: OpenStreetMap, lisans CC BY-SA 2.0.
