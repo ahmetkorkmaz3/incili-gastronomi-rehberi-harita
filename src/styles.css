@@ -538,8 +538,8 @@ body.modal-open { overflow: hidden; }
   right: calc(var(--frame-side) + 4px);
   height: calc(var(--frame-top) - env(safe-area-inset-top));
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'title button' 'count button';
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: 'title mode button' 'count mode button';
   align-content: center;
   align-items: center;
   column-gap: 16px;
@@ -603,6 +603,122 @@ body.modal-open { overflow: hidden; }
   font-size: 13px;
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* The switch between the map and the "Gittiklerim" checklist */
+.mode-button {
+  grid-area: mode;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: 600 13px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -4px rgba(40, 0, 8, 0.5);
+}
+.mode-button svg { width: 16px; height: 16px; fill: none; stroke: var(--went); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mode-button[aria-pressed='true'] svg { stroke: var(--ink); stroke-width: 2; }
+.mode-button[aria-pressed='true'] { padding-right: 14px; }
+.mode-button__count { min-width: 22px; padding: 3px 7px; border-radius: 999px; background: var(--went); color: #fff; font-size: 11px; text-align: center; }
+.mode-button:hover { background: #f6f1f3; }
+.mode-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mode-button[hidden] { display: none; }
+
+/* In the checklist the map, the list and the filters stay in place but out of sight, so Leaflet keeps its size. */
+.mode-checklist #map,
+.mode-checklist .list,
+.mode-checklist .dock,
+.mode-checklist .view-toggle,
+.mode-checklist .hero__count,
+.mode-checklist .shared-banner { visibility: hidden; }
+
+.checklist {
+  position: fixed;
+  top: var(--frame-top);
+  left: var(--frame-side);
+  right: var(--frame-side);
+  bottom: calc(var(--frame-side) + env(safe-area-inset-bottom));
+  z-index: 900;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 24px 48px -24px rgba(40, 0, 8, 0.6);
+  animation: fade-in 0.25s var(--ease) both;
+}
+.checklist[hidden] { display: none; }
+
+.checklist__top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  padding: 18px max(16px, calc((100% - 760px) / 2)) 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.checklist__progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; }
+.checklist__count { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.checklist__count strong { font: 600 26px/1 var(--serif); color: var(--ink); margin-right: 2px; }
+.checklist__track { grid-column: 1 / -1; grid-row: 2; height: 6px; border-radius: 3px; background: #efe8eb; overflow: hidden; }
+.checklist__fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--went); transition: width 0.3s var(--ease); }
+.checklist__share { padding: 8px 14px; border: 0; border-radius: 999px; background: var(--frame); color: #fff; font: 600 13px/1 var(--sans); cursor: pointer; }
+.checklist__share:hover { background: var(--frame-dark); }
+.checklist__share[hidden] { display: none; }
+.checklist__groups { padding: 6px max(8px, calc((100% - 776px) / 2)) 24px; }
+
+.check-group { border-bottom: 1px solid var(--line); }
+.check-group__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 15px/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.check-group__head:hover { background: var(--hover); }
+.check-group__head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.check-group__chevron { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ink-soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease); }
+.check-group.is-open .check-group__chevron { transform: rotate(90deg); }
+.check-group__tally { margin-left: auto; font: 500 13px/1 var(--sans); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.check-group__rows { padding: 0 0 8px; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px 8px 34px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.check-row:hover { background: var(--hover); }
+.check-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.check-row__box { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 8px; box-shadow: inset 0 0 0 2px #cfc6ca; transition: background 0.15s ease, box-shadow 0.15s ease; }
+.check-row__box svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.check-row.is-on .check-row__box { background: var(--went); box-shadow: none; }
+.check-row.is-on .check-row__box svg { opacity: 1; animation: pop 0.25s var(--ease); }
+.check-row__text { display: grid; gap: 2px; min-width: 0; }
+.check-row__name { font: 600 16px/1.2 var(--serif); }
+.check-row__meta { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.check-row__pearls { margin-left: auto; display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 9px; background: var(--c); color: #fff; font: 600 13px/1 var(--serif); }
 
 .legend-button {
   grid-area: button;
@@ -1171,8 +1287,23 @@ body.modal-open { overflow: hidden; }
   }
   .view-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   /* The brand line does not wrap. minmax(0, …) stops it from pushing the "i" button off the screen. */
-  .hero { grid-template-columns: minmax(0, 1fr) auto; align-content: stretch; padding: 8px 0 10px; }
+  .hero { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title button' 'count button'; align-content: stretch; padding: 8px 0 10px; }
   .legend-button { align-self: end; }
+  /* On a phone the switch is a small pill next to the "Liste" button: the check and the count. */
+  .mode-button {
+    position: fixed;
+    z-index: 1001;
+    top: calc(var(--frame-top) - 45px);
+    right: calc(var(--frame-side) + 52px);
+    padding: 8px 10px;
+  }
+  .mode-button__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mode-button[aria-pressed='true'] .mode-button__label { position: static; width: auto; height: auto; clip-path: none; }
+  .view-toggle { right: calc(var(--frame-side) + 52px + 76px); }
+  /* The "Liste" button shows the same count, and the line would run under the buttons. */
+  .hero__count { visibility: hidden; }
+  .checklist { border-radius: 14px; }
+  .check-row { padding-left: 12px; }
   .hero__place { font-size: 24px; }
   .hero__brand { white-space: nowrap; }
   .hero__unofficial-long { display: none; }
@@ -1238,8 +1369,8 @@ body.modal-open { overflow: hidden; }
 @media (min-width: 1180px) {
   :root { --frame-bottom: calc(20px + env(safe-area-inset-bottom)); }
   .hero {
-    grid-template-columns: 1fr auto auto;
-    grid-template-areas: 'title dock button' 'count dock button';
+    grid-template-columns: 1fr auto auto auto;
+    grid-template-areas: 'title dock mode button' 'count dock mode button';
   }
   .dock {
     grid-area: dock;

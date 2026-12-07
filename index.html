@@ -39,6 +39,8 @@
       <p class="hero__count" id="count"></p>
       <!-- On a wide screen the filters sit in the header, left of the legend button. On a smaller screen they sit fixed at the bottom. -->
       <nav class="dock" id="filters" aria-label="İnci filtresi"></nav>
+      <!-- Switches between the map and the "Gittiklerim" checklist. -->
+      <button type="button" class="mode-button" id="mode-button" aria-pressed="false"></button>
     </header>
 
     <aside class="list" aria-label="Restoranlar">
@@ -50,12 +52,14 @@
         </label>
         <div class="list__tabs" role="group" aria-label="Liste">
           <button type="button" class="list__tab" data-tab="all" aria-pressed="true">Tümü</button>
-          <button type="button" class="list__tab" data-tab="visited" aria-pressed="false"><span class="list__tab-label">Gittiklerim</span> <span class="list__tab-count" id="visited-count">0</span></button>
+          <button type="button" class="list__tab" data-tab="visited" aria-pressed="false"><span class="list__tab-label">İşaretliler</span> <span class="list__tab-count" id="visited-count">0</span></button>
         </div>
       </div>
       <div class="list__items" id="list-items"></div>
       <div class="share-bar" id="share-bar"></div>
     </aside>
+
+    <section class="checklist" id="checklist" aria-label="Gittiklerim" hidden></section>
 
     <button type="button" class="view-toggle" id="view-toggle" aria-pressed="false">
       <span class="view-toggle__label">Liste</span>
