@@ -11,6 +11,7 @@ Bu proje, [michelin-turkiye-harita](https://github.com/ahmetkorkmaz3/michelin-tu
 - **Bordo çerçeveli harita.** Çerçevenin rengi kitabın kapağından gelir.
 - **İnci pinleri.** Her pin, restoranın inci sayısını gösterir. 5 incili pinler hiç gruplanmaz. Diğer pinler uzak zoomda gruplanır.
 - **İnci filtresi.** "Tümü" ile 5, 4, 3, 2 ve 1 inci düğmeleri var. Adres çubuğunda `?kategori=p5,p4` olarak görünür.
+- **Gittiklerim listesi.** Başlıktaki "Gittiklerim" düğmesi haritanın yerine bir kontrol listesi açar. Restoranlar bölgeye göre, büyük bölgelerde semte göre gruplanır. Her grup "3 / 56" gibi kaç restorana gittiğini gösterir. Satıra tek dokunuş restoranı işaretler. Arama, eşleşen her grubu açar. Kod `src/checklist.ts` dosyasındadır.
 - **Liste ve arama.** Arama kutusu ad, bölge, semt, mutfak ve inci içinde arar. Türkçe harfler olmadan da bulur.
 - **Detay penceresi.** Adres, rezervasyon telefonu, saatler, fiyat aralığı ve Google Haritalar bağlantısı. Konum yalnızca semt düzeyindeyse pencere bunu söyler.
 - **Restoran görselleri.** Detay penceresi açılınca site Google Maps'ten restoranın görsellerini ister. Ayrıntılar aşağıda.
@@ -132,6 +133,7 @@ Bu anahtar sitenin JavaScript dosyasına girer ve herkes görebilir. Bu yüzden 
 | `src/categories.ts` | İnci kategorileri, renkleri ve anlamları. |
 | `src/pins.ts` | İnci pinleri ve inci sırası. |
 | `src/modal.ts` | Detay penceresi. |
+| `src/checklist.ts` | Gittiklerim kontrol listesi. |
 | `src/share.ts` | Paylaşım görseli ve paylaşım penceresi. |
 
 ## Türkiye haritası
