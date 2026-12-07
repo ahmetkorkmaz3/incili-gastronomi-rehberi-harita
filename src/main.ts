@@ -12,9 +12,10 @@ import { loadVisited, saveVisited, toggleVisited } from './visited';
 import { openShareDialog, shareUrl } from './share';
 import { readUrl, sharedMapUrl, writeUrl } from './url';
 import { loadCloudflare } from './analytics';
+import { createChecklist } from './checklist';
 import { inject } from '@vercel/analytics';
 
-// Initialize Vercel Web Analytics
+// Vercel Web Analytics. It sends data only when the site runs on Vercel.
 inject();
 
 // Only the built site counts visits, so local work does not show in the panel.
@@ -184,7 +185,36 @@ async function start(): Promise<void> {
     updateList(true);
     document.querySelector('.modal .visit--modal')?.replaceWith(visitButton(r, on, toggle, 'visit visit--modal'));
     drawShareBar(on);
+    checklist.refresh();
+    drawModeButton();
   }
+
+  /* ---- The "Gittiklerim" checklist ---- */
+
+  const modeButton = document.getElementById('mode-button') as HTMLButtonElement;
+  const checklistEl = document.getElementById('checklist')!;
+  let inChecklist = false;
+  const share = () => openShareDialog({ data, visited, geo, link: sharedMapUrl(shareUrl(), visited) });
+  const checklist = createChecklist(checklistEl, data, visited, { onToggle: toggle, onShare: share });
+
+  /** The button shows where it goes: to the checklist with the count of marks, or back to the map. */
+  function drawModeButton(): void {
+    modeButton.setAttribute('aria-pressed', String(inChecklist));
+    modeButton.innerHTML = inChecklist
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="mode-button__label">Harita</span>'
+      : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="mode-button__label">Gittiklerim</span><span class="mode-button__count">${visited.size}</span>`;
+    modeButton.setAttribute('aria-label', inChecklist ? 'Haritaya dön' : `Gittiklerim: ${visited.size} restoran işaretli`);
+  }
+
+  /** Shows the checklist in place of the map and the list, or goes back. */
+  function setMode(on: boolean): void {
+    inChecklist = on;
+    checklistEl.hidden = !on;
+    document.body.classList.toggle('mode-checklist', on);
+    if (on) showList(false);
+    drawModeButton();
+  }
+  modeButton.addEventListener('click', () => setMode(!inChecklist));
 
   /** The bar under the list: how many restaurants the user went to, and the share button.
       It stays away until the user marks the first restaurant, and on a shared map. */
@@ -219,7 +249,10 @@ async function start(): Promise<void> {
   function drawBanner(): void {
     banner.hidden = shared === null;
     document.body.classList.toggle('is-shared', shared !== null);
-    tabLabel.textContent = shared ? 'Haritadakiler' : 'Gittiklerim';
+    tabLabel.textContent = shared ? 'Haritadakiler' : 'İşaretliler';
+    // A shared map holds someone else's marks: the checklist is only for the user's own marks.
+    modeButton.hidden = shared !== null;
+    if (shared && inChecklist) setMode(false);
     if (!shared) {
       banner.replaceChildren();
       return;
@@ -272,6 +305,7 @@ async function start(): Promise<void> {
   });
   drawBanner();
   drawShareBar();
+  drawModeButton();
   const counts = countByCategory(data);
   const first = initial.restaurant ? byId.get(initial.restaurant) : undefined;
   // Ask for the user's location. If they allow it, the map opens near them.

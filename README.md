@@ -11,8 +11,10 @@ Bu proje, [michelin-turkiye-harita](https://github.com/ahmetkorkmaz3/michelin-tu
 - **Bordo çerçeveli harita.** Çerçevenin rengi kitabın kapağından gelir.
 - **İnci pinleri.** Her pin, restoranın inci sayısını gösterir. 5 incili pinler hiç gruplanmaz. Diğer pinler uzak zoomda gruplanır.
 - **İnci filtresi.** "Tümü" ile 5, 4, 3, 2 ve 1 inci düğmeleri var. Adres çubuğunda `?kategori=p5,p4` olarak görünür.
+- **Gittiklerim listesi.** Başlıktaki "Gittiklerim" düğmesi haritanın yerine bir kontrol listesi açar. Restoranlar bölgeye göre, büyük bölgelerde semte göre gruplanır. Her grup "3 / 56" gibi kaç restorana gittiğini gösterir. Satıra tek dokunuş restoranı işaretler. Arama, eşleşen her grubu açar. Kod `src/checklist.ts` dosyasındadır.
 - **Liste ve arama.** Arama kutusu ad, bölge, semt, mutfak ve inci içinde arar. Türkçe harfler olmadan da bulur.
 - **Detay penceresi.** Adres, rezervasyon telefonu, saatler, fiyat aralığı ve Google Haritalar bağlantısı. Konum yalnızca semt düzeyindeyse pencere bunu söyler.
+- **Restoran görselleri.** Detay penceresi açılınca site Google Maps'ten restoranın görsellerini ister. Ayrıntılar aşağıda.
 - **Gittim işareti, paylaşım görseli ve harita bağlantısı.** Michelin sürümündeki gibi çalışır.
 
 Bu site ticari değildir ve rehberin resmî sitesi değildir. Veri İncili Gastronomi Rehberi'ne aittir. Site ve repo, rehberdeki açıklama metinlerini içermez. Ayrıştırıcı bu metinleri yalnızca restoran adlarının yazımı için okur ve kaydetmez.
@@ -86,6 +88,25 @@ Anahtar, restoranın adından ve bölgesinden yapılan kısa addır. `data/geoco
 
 `data/ids.json` her restorana bir numara verir. Numaralar bağlantılara (`?restoran=12`) ve "Gittim" işaretlerine girer. Yeni bir yılda bu dosyayı silmeyin: eski restoranlar numarasını korur, yenileri sonraki numarayı alır.
 
+## Restoran görselleri
+
+Görseller Google Maps'ten gelir. Google'ın kuralları görselleri ve görsel adlarını saklamaya izin vermez. Bu yüzden site görselleri canlı ister:
+
+- Yalnızca detay penceresi istek gönderir. Pinler ve liste istek göndermez.
+- Bir ziyarette aynı restoran ikinci kez açılınca site yeni istek göndermez.
+- Site en fazla 5 görsel gösterir. Çerçeve yatay olduğu için önce yatay görseller gelir. Her grupta önce restoranın kendi yüklediği görseller gelir. 800 pikselden dar görseller elenir. Kod `src/photos.ts` dosyasındadır.
+- Her görselin altında fotoğrafçının adı ve "Google Maps" yazar. Google bu atfı ister.
+
+Anahtar ayarı:
+
+1. Google Cloud konsolunda yeni bir API anahtarı oluşturun.
+2. **Application restrictions** alanını **Websites** yapın. `https://ahmetkorkmaz3.github.io/*` ve `http://localhost:5174/*` adreslerini ekleyin.
+3. **API restrictions** alanında yalnızca **Places API (New)** seçin.
+4. Yerel çalışma için anahtarı `.env` dosyasında `VITE_GOOGLE_MAPS_BROWSER_KEY` satırına yazın.
+5. Yayın için anahtarı `GOOGLE_BROWSER_KEY` adıyla bir repository secret olarak ekleyin: `gh secret set GOOGLE_BROWSER_KEY`.
+
+Bu anahtar sitenin JavaScript dosyasına girer ve herkes görebilir. Bu yüzden adres kısıtlaması şarttır. Koordinatlar için kullanılan `GOOGLE_MAPS_KEY` anahtarını buraya yazmayın.
+
 ## GitHub Pages ile yayınlama
 
 1. Repoyu GitHub'a gönderin. Repo adı `incili-gastronomi-rehberi-harita` olmalı. Başka bir ad kullanırsanız `vite.config.ts` içindeki `base` değerini değiştirin.
@@ -112,6 +133,7 @@ Anahtar, restoranın adından ve bölgesinden yapılan kısa addır. `data/geoco
 | `src/categories.ts` | İnci kategorileri, renkleri ve anlamları. |
 | `src/pins.ts` | İnci pinleri ve inci sırası. |
 | `src/modal.ts` | Detay penceresi. |
+| `src/checklist.ts` | Gittiklerim kontrol listesi. |
 | `src/share.ts` | Paylaşım görseli ve paylaşım penceresi. |
 
 ## Türkiye haritası

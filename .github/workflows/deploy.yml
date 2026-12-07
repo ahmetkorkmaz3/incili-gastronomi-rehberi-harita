@@ -29,6 +29,8 @@ jobs:
         env:
           # The CARTO map key. Without it, the map uses the Esri light grey map.
           VITE_CARTO_KEY: ${{ secrets.CARTO_KEY }}
+          # The Google browser key for the photos. Without it, the site shows no photos.
+          VITE_GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_BROWSER_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

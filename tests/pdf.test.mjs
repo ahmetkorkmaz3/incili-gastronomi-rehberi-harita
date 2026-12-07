@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseBlock, parseIndex, joinParagraph, sectionOf } from '../scripts/lib/pdf.mjs';
-import { buildRestaurant, displayName, districtOf, titleCase } from '../scripts/lib/build.mjs';
+import { buildRestaurant, displayName, districtFromGoogle, districtOf, titleCase } from '../scripts/lib/build.mjs';
 import { idOf } from '../scripts/lib/id.mjs';
 import { precisionOf, sameProvince } from '../scripts/lib/google.mjs';
 
@@ -134,5 +134,21 @@ describe('google helpers', () => {
     expect(sameProvince('Meşrutiyet Cd. No:107, 34430 Beyoğlu/İstanbul, Türkiye', 'İstanbul')).toBe(true);
     expect(sameProvince('Kordon, 35220 Konak/Izmir, Türkiye', 'İzmir')).toBe(true);
     expect(sameProvince('Bodrum/Muğla, Türkiye', 'İstanbul')).toBe(false);
+  });
+});
+
+describe('districtFromGoogle', () => {
+  it('reads the district before the province in a Google address', () => {
+    expect(districtFromGoogle('Asmalı Mescit, Meşrutiyet Cd. No:107 F, 34430 Beyoğlu/İstanbul', 'İstanbul')).toBe('Beyoğlu');
+    expect(districtFromGoogle('Kordon, 35220 Konak/Izmir, Türkiye', 'İzmir')).toBe('Konak');
+    expect(districtFromGoogle('Bir yer, Ankara', 'Ankara')).toBe('');
+  });
+
+  it('uses the Google district in a province region, and the book in Bodrum', () => {
+    const base = { name: 'X', pearls: 3, list: 'restoran', price: '', cuisine: '', phone: '', hours: [], page: 1 };
+    const geo = { lat: 1, lng: 1, precision: 'poi', found: 'X, Nispetiye Cd. No:1, 34337 Beşiktaş/İstanbul' };
+    expect(buildRestaurant({ ...base, region: 'İstanbul', address: 'Nispetiye Cad. No:1, Etiler' }, '1', geo).district).toBe('Beşiktaş');
+    const bodrum = { lat: 1, lng: 1, precision: 'poi', found: 'X, 48400 Bodrum/Muğla' };
+    expect(buildRestaurant({ ...base, region: 'Bodrum', address: 'Cumhuriyet Cad. No:2, Yalıkavak' }, '2', bodrum).district).toBe('Yalıkavak');
   });
 });

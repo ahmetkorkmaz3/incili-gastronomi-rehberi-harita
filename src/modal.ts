@@ -3,6 +3,8 @@ import { categoryInfo } from './categories';
 import { pearlRow } from './pins';
 import { escapeHtml } from './escape';
 import { describe, placeName, priceText } from './describe';
+import { loadPhotos } from './photos';
+import type { Photo } from './photos';
 
 let current: HTMLElement | null = null;
 let lastFocus: HTMLElement | null = null;
@@ -77,7 +79,76 @@ export function dialogShell(cardClass: string, labelledBy: string, inner: string
 }
 
 export function openModal(r: Restaurant, whenClosed?: () => void): void {
-  openDialog(renderModal(r), whenClosed);
+  const el = renderModal(r);
+  openDialog(el, whenClosed);
+  // The photos come later. Until then the band with the pearls holds the place.
+  if (r.placeId) {
+    loadPhotos(r.placeId, r.name).then((photos) => {
+      if (current === el && photos.length) showPhotos(el, r, photos);
+    });
+  }
+}
+
+const arrow = (dir: 'prev' | 'next', label: string, path: string) =>
+  `<button type="button" class="gallery__arrow gallery__arrow--${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+
+/** The photo credit that Google asks for: the author, with a link, and "Google Maps". */
+export function creditHtml(p: Photo): string {
+  const name = p.author ? escapeHtml(p.author.displayName) : '';
+  const who = p.author?.uri
+    ? `<a href="${escapeHtml(p.author.uri)}" target="_blank" rel="noopener noreferrer">${name}</a>`
+    : name;
+  return `${who ? `Fotoğraf: ${who} · ` : ''}Google Maps`;
+}
+
+/** Puts the photos in place of the pearl band: a gallery with arrows, a counter and the credit. */
+export function showPhotos(el: HTMLElement, r: Restaurant, photos: Photo[]): void {
+  const band = el.querySelector('.modal__band');
+  if (!band) return;
+  const many = photos.length > 1;
+  const hero = document.createElement('div');
+  hero.className = 'modal__hero';
+  hero.innerHTML = `<div class="gallery" tabindex="-1">${photos
+    .map((p, i) => `<img src="${escapeHtml(p.src)}" alt="${escapeHtml(r.name)}, görsel ${i + 1} / ${photos.length}" loading="${i === 0 ? 'eager' : 'lazy'}" referrerpolicy="strict-origin-when-cross-origin">`)
+    .join('')}</div>
+    <div class="modal__hero-pearls">${pearlRow(r.category, 'pearls pearls--big')}</div>
+    ${many ? `${arrow('prev', 'Önceki görsel', 'M15 5l-7 7 7 7')}${arrow('next', 'Sonraki görsel', 'M9 5l7 7-7 7')}
+    <p class="gallery__count" aria-live="polite"><span class="gallery__current">1</span> / ${photos.length}</p>` : ''}
+    <p class="gallery__credit">${creditHtml(photos[0])}</p>`;
+  band.replaceWith(hero);
+  wireGallery(hero, photos);
+}
+
+/** Arrows, the "2 / 5" counter and the credit follow the scroll position of the gallery. */
+function wireGallery(hero: HTMLElement, photos: Photo[]): void {
+  const track = hero.querySelector('.gallery') as HTMLElement;
+  const credit = hero.querySelector('.gallery__credit') as HTMLElement;
+  const current = hero.querySelector('.gallery__current');
+  const prev = hero.querySelector('.gallery__arrow--prev') as HTMLButtonElement | null;
+  const next = hero.querySelector('.gallery__arrow--next') as HTMLButtonElement | null;
+  let index = 0;
+  const show = (i: number) => {
+    const n = Math.max(0, Math.min(photos.length - 1, i));
+    if (n !== index) credit.innerHTML = creditHtml(photos[n]);
+    index = n;
+    if (current) current.textContent = String(index + 1);
+    if (prev) prev.disabled = index === 0;
+    if (next) next.disabled = index === photos.length - 1;
+  };
+  const go = (i: number) => {
+    show(i);
+    track.scrollTo?.({ left: index * track.clientWidth, behavior: 'smooth' });
+  };
+  prev?.addEventListener('click', () => go(index - 1));
+  next?.addEventListener('click', () => go(index + 1));
+  track.addEventListener('scroll', () => {
+    if (track.clientWidth) show(Math.round(track.scrollLeft / track.clientWidth));
+  });
+  hero.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') go(index - 1);
+    if (e.key === 'ArrowRight') go(index + 1);
+  });
+  show(0);
 }
 
 /** True while a dialog is open. */

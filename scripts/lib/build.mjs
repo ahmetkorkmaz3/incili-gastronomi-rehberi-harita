@@ -58,6 +58,22 @@ export function districtOf(address) {
   return /\d/.test(last) ? '' : last.split('/')[0].trim();
 }
 
+/**
+ * The district from a Google address: "…, 34430 Beyoğlu/İstanbul, Türkiye" → "Beyoğlu".
+ * Gives '' when the address has no "District/Province" part.
+ */
+export function districtFromGoogle(found = '', province = '') {
+  const fold = (s) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  for (const part of found.split(',').map((s) => s.trim()).reverse()) {
+    const m = part.match(/^(?:\d{5}\s+)?([^/\d]+)\/(.+)$/);
+    if (m && fold(m[2]).includes(fold(province))) return m[1].trim();
+  }
+  return '';
+}
+
+/** Regions that are a district themselves (Bodrum, Fethiye, Marmaris). There the book's neighbourhood is more useful. */
+const DISTRICT_REGIONS = new Set(['Bodrum', 'Fethiye', 'Marmaris']);
+
 const SECTION = new Set(['restoran', 'deniz', 'et-kebap', 'meyhane']);
 
 /**
@@ -74,7 +90,10 @@ export function buildRestaurant(p, id, geo = {}, override = {}) {
     name: override.name ?? p.displayName ?? displayName(p.name, p.description),
     category: `p${p.pearls}`,
     city: p.region,
-    district: override.district ?? districtOf(p.address),
+    // In a province region the book writes a district or a neighbourhood ("Etiler"). Google always gives the district.
+    district:
+      override.district ??
+      ((!DISTRICT_REGIONS.has(p.region) && districtFromGoogle(geo.found, p.region)) || districtOf(p.address)),
     section: SECTION.has(p.list) ? p.list : 'restoran',
     price: p.price,
     cuisine: p.cuisine,
