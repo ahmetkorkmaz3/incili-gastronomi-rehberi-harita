@@ -27,16 +27,18 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..800,100;1,9..144,400..700,100&family=DM+Sans:opsz,wght@9..40,400..700&display=swap"
     />
+    <!-- Without JavaScript the list stays in view and the map shows a short note. -->
+    <noscript><style>.list { visibility: visible !important; } .view-toggle { display: none !important; }</style></noscript>
   </head>
   <body>
-    <main id="map" aria-label="Restoran haritası"></main>
+    <main id="map" aria-label="Restoran haritası"><noscript><p class="load-error">Harita için JavaScript gerekli. Restoranlar listede.</p></noscript></main>
 
     <header class="hero">
       <h1 class="hero__title">
         <span class="hero__brand"><img class="hero__logo" src="/favicon.svg" alt="" width="18" height="18" />İncili Gastronomi Rehberi <span class="hero__unofficial"><span class="hero__unofficial-long">Bağımsız proje · </span>Resmî site değildir</span></span>
         <span class="hero__place">Türkiye <span class="hero__year">2027</span></span>
       </h1>
-      <p class="hero__count" id="count"></p>
+      <p class="hero__count" id="count"><!--seo:count--></p>
       <!-- On a wide screen the filters sit in the header, left of the legend button. On a smaller screen they sit fixed at the bottom. -->
       <nav class="dock" id="filters" aria-label="İnci filtresi"></nav>
       <!-- Switches between the map and the "Gittiklerim" checklist. -->
@@ -55,7 +57,7 @@
           <button type="button" class="list__tab" data-tab="visited" aria-pressed="false"><span class="list__tab-label">İşaretliler</span> <span class="list__tab-count" id="visited-count">0</span></button>
         </div>
       </div>
-      <div class="list__items" id="list-items"></div>
+      <div class="list__items" id="list-items"><!--seo:list--></div>
       <div class="share-bar" id="share-bar"></div>
     </aside>
 

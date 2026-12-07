@@ -13,6 +13,7 @@ import { openShareDialog, shareUrl } from './share';
 import { readUrl, sharedMapUrl, writeUrl } from './url';
 import { loadCloudflare } from './analytics';
 import { createChecklist } from './checklist';
+import { SITE_URL, restaurantPath, slugMap } from './seo';
 
 // Only the built site counts visits, so local work does not show in the panel.
 if (import.meta.env.PROD) loadCloudflare();
@@ -29,6 +30,12 @@ async function start(): Promise<void> {
     return;
   }
   const byId = new Map(data.map((r) => [r.id, r]));
+  // Each restaurant has a static page. The cards link to it, and the canonical shows it while the details are open.
+  const slugs = slugMap(data);
+  const pageOf = (r: Restaurant) => restaurantPath(import.meta.env.BASE_URL, slugs.get(r.id)!);
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const setCanonical = (r: Restaurant | null) =>
+    canonical?.setAttribute('href', r ? `${SITE_URL}restoran/${slugs.get(r.id)}/` : SITE_URL);
 
   // The link can hold a shared map, the chosen categories and an open restaurant.
   const initial = readUrl(location.search);
@@ -93,7 +100,7 @@ async function start(): Promise<void> {
       items,
       { onSelect: select, onOpen: open, onHover: (r) => map.highlight(r?.id ?? selectedId), onToggleVisited: toggle },
       // While the user searches or looks at the visited list, the "outside the map" heading stays away.
-      { selectedId, outsideFrom: query || onlyVisited ? items.length : inViewCount, visited: marks(), empty: emptyText() },
+      { selectedId, outsideFrom: query || onlyVisited ? items.length : inViewCount, visited: marks(), empty: emptyText(), href: pageOf },
     );
 
   const updateList = (keepScroll = false) => {
@@ -143,6 +150,7 @@ async function start(): Promise<void> {
     const wasOpen = openId !== null && isModalOpen();
     openModal(r, () => {
       openId = null;
+      setCanonical(null);
       if (pushed) {
         pushed = false;
         history.back();
@@ -150,6 +158,7 @@ async function start(): Promise<void> {
     });
     if (!shared) document.querySelector('.modal .modal__tags')?.after(visitButton(r, visited.has(r.id), toggle, 'visit visit--modal'));
     openId = r.id;
+    setCanonical(r);
     if (fromHistory) return;
     if (wasOpen) replaceUrl();
     else {
@@ -166,6 +175,7 @@ async function start(): Promise<void> {
       // The history step is gone already. pushed is false, so closing takes no second step back.
       if (isModalOpen()) closeModal();
       openId = null;
+      setCanonical(null);
       return;
     }
     const r = byId.get(id);
