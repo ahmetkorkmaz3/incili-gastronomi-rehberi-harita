@@ -13,7 +13,7 @@ import { openShareDialog, shareUrl } from './share';
 import { readUrl, sharedMapUrl, writeUrl } from './url';
 import { loadCloudflare } from './analytics';
 import { createChecklist } from './checklist';
-import { SITE_URL, restaurantPath, slugMap } from './seo';
+import { SITE_URL, restaurantPath, setRobots, slugMap } from './seo';
 
 // Only the built site counts visits, so local work does not show in the panel.
 if (import.meta.env.PROD) loadCloudflare();
@@ -59,6 +59,8 @@ async function start(): Promise<void> {
 
   // The list shows all the restaurants in the active categories: first the ones on the map, then the others.
   const listEl = document.getElementById('list-items')!;
+  // The footer comes in the HTML at the end of the list. The list draws again often, so the footer goes back after each draw.
+  const footerEl = document.getElementById('site-footer');
   const countEl = document.getElementById('count')!;
   const searchEl = document.getElementById('search') as HTMLInputElement;
   const visitedCountEl = document.getElementById('visited-count')!;
@@ -82,7 +84,12 @@ async function start(): Promise<void> {
   /** True when the open restaurant added a history step. Closing it then goes one step back. */
   let pushed = false;
   const urlNow = () => `${location.pathname}${writeUrl({ shared, categories: chosen, restaurant: openId })}`;
-  const replaceUrl = () => history.replaceState(null, '', urlNow());
+  // A filter or a shared map in the link: bots follow the links but do not index the page (SEO rule PAG-12).
+  const syncRobots = () => setRobots(document, shared !== null || chosen.size > 0);
+  const replaceUrl = () => {
+    history.replaceState(null, '', urlNow());
+    syncRobots();
+  };
 
   const emptyText = () => {
     if (shared && shared.size === 0) return 'Bu paylaşılan haritada işaretli restoran yok.';
@@ -94,7 +101,7 @@ async function start(): Promise<void> {
     return 'Bu kategoride restoran yok. Aşağıdan Tümü düğmesine basın.';
   };
 
-  const drawList = () =>
+  const drawList = () => {
     renderList(
       listEl,
       items,
@@ -102,6 +109,8 @@ async function start(): Promise<void> {
       // While the user searches or looks at the visited list, the "outside the map" heading stays away.
       { selectedId, outsideFrom: query || onlyVisited ? items.length : inViewCount, visited: marks(), empty: emptyText(), href: pageOf },
     );
+    if (footerEl) listEl.append(footerEl);
+  };
 
   const updateList = (keepScroll = false) => {
     if (!view) return;
@@ -163,6 +172,7 @@ async function start(): Promise<void> {
     if (wasOpen) replaceUrl();
     else {
       history.pushState(null, '', urlNow());
+      syncRobots();
       pushed = true;
     }
   }

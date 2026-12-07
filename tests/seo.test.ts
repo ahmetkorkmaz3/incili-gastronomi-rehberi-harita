@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  footerHtml,
+  homeJsonLd,
   restaurantDescription,
+  restaurantJsonLd,
+  setRobots,
+  sitemapXml,
   restaurantPageHtml,
   restaurantPath,
   restaurantTitle,
@@ -110,5 +115,79 @@ describe('renderList with pages', () => {
     a.dispatchEvent(cmd);
     expect(cmd.defaultPrevented).toBe(false);
     expect(events.onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+const graphOf = (html: string) => {
+  const el = document.createElement('div');
+  el.innerHTML = html;
+  const blocks = el.querySelectorAll('script[type="application/ld+json"]');
+  expect(blocks).toHaveLength(1);
+  const json = JSON.parse(blocks[0].textContent!);
+  expect(json['@context']).toBe('https://schema.org');
+  return json['@graph'] as Record<string, any>[];
+};
+
+describe('sitemapXml', () => {
+  it('lists the home page and each restaurant page, with no query', () => {
+    const xml = sitemapXml([restaurant({ id: '1', name: 'Ada' }), restaurant({ id: '2', name: 'Bal' })]);
+    const locs = [...new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('loc')].map((l) => l.textContent);
+    expect(locs).toEqual([
+      'https://ahmetkorkmaz3.github.io/incili-gastronomi-rehberi-harita/',
+      'https://ahmetkorkmaz3.github.io/incili-gastronomi-rehberi-harita/restoran/ada-fethiye/',
+      'https://ahmetkorkmaz3.github.io/incili-gastronomi-rehberi-harita/restoran/bal-fethiye/',
+    ]);
+    expect(locs.some((l) => l!.includes('?'))).toBe(false);
+  });
+});
+
+describe('footerHtml', () => {
+  const el = document.createElement('div');
+  el.innerHTML = footerHtml([restaurant({ id: '1', name: 'Top', category: 'p5' }), restaurant({ id: '2', name: 'Low', category: 'p1' })], BASE);
+
+  it('links the five-pearl restaurants and the map in <ul><li><a> groups', () => {
+    const hrefs = [...el.querySelectorAll('footer ul li a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain(`${BASE}restoran/top-fethiye/`);
+    expect(hrefs).not.toContain(`${BASE}restoran/low-fethiye/`);
+    expect(hrefs).toContain(BASE);
+  });
+
+  it('has no heading and no filter link', () => {
+    expect(el.querySelectorAll('h1,h2,h3,h4,h5,h6')).toHaveLength(0);
+    expect(el.innerHTML).not.toMatch(/kategori=|harita=/);
+  });
+});
+
+describe('JSON-LD', () => {
+  it('gives the home page one @graph with Organization, WebSite and WebPage', () => {
+    const graph = graphOf(homeJsonLd('Başlık', 'Açıklama'));
+    const site = 'https://ahmetkorkmaz3.github.io/incili-gastronomi-rehberi-harita/';
+    expect(graph.map((n) => n['@id'])).toEqual([`${site}#organization`, `${site}#website`, `${site}#webpage`]);
+    expect(graph[2]).toMatchObject({ name: 'Başlık', description: 'Açıklama', isPartOf: { '@id': `${site}#website` }, about: { '@id': `${site}#organization` } });
+  });
+
+  it('gives a restaurant page a Restaurant node with no rating', () => {
+    const r = restaurant();
+    const graph = graphOf(restaurantJsonLd(r, 'ada-restaurant-fethiye'));
+    const place = graph.find((n) => n['@type'] === 'Restaurant')!;
+    expect(place).toMatchObject({ name: 'Ada Restaurant', telephone: r.phone, servesCuisine: r.cuisine, priceRange: r.price });
+    expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|review/);
+    expect(graph.find((n) => n['@type'] === 'WebPage')!.name).toBe(restaurantTitle(r));
+  });
+
+  it('escapes "<" so no name can close the script tag', () => {
+    const html = restaurantJsonLd(restaurant({ name: '</script><b>x' }), 'x');
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
+});
+
+describe('setRobots', () => {
+  it('adds "noindex, follow" for a filter and takes it away for the plain page', () => {
+    setRobots(document, true);
+    expect(document.head.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, follow');
+    setRobots(document, true);
+    expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+    setRobots(document, false);
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 });
