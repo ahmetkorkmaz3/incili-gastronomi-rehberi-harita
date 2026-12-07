@@ -112,12 +112,16 @@ dt{color:#6b6b66}dd{margin:0}
 .button{display:inline-block;padding:10px 16px;border-radius:99px;background:#8a3459;color:#fff;text-decoration:none;font-weight:600}
 .button--soft{background:#f3f3f1;color:#1d1d1b}
 .source{margin-top:20px;font-size:13px;color:#6b6b66}
-footer{margin-top:20px;color:#f1e4ea;font-size:13px}
-footer a{color:#fff}
+.site-footer{margin-top:24px;color:#f1e4ea;font-size:13px}
+.site-footer a{color:#fff}
+.site-footer__title{margin:16px 0 4px;font-weight:600;color:#fff}
+.site-footer ul{margin:0;padding-left:18px}
+.site-footer__note{margin-top:16px}
 `.trim().replace(/\n/g, '');
 
-/** One static page for one restaurant. It has its own title, description, canonical and H1. */
-export function restaurantPageHtml(r: Restaurant, slug: string, base: string): string {
+/** One static page for one restaurant. It has its own title, description, canonical and H1.
+    The footer is the same on every page, so the build makes it once (footerHtml). */
+export function restaurantPageHtml(r: Restaurant, slug: string, base: string, footer = ''): string {
   const cat = categoryInfo(r.category);
   const url = `${SITE_URL}restoran/${slug}/`;
   const title = restaurantTitle(r);
@@ -163,9 +167,105 @@ export function restaurantPageHtml(r: Restaurant, slug: string, base: string): s
 </div>
 <p class="source">Kaynak: İncili Gastronomi Rehberi 2027, sayfa ${r.page}. ${e(cat.label)}: ${e(cat.meaning)}</p>
 </main>
-<footer>Bağımsız proje · Resmî site değildir. <a href="${base}" title="İncili Gastronomi Rehberi 2027 haritası">Haritaya dön</a></footer>
+${footer}
 </div>
+${restaurantJsonLd(r, slug)}
 </body>
 </html>
 `;
+}
+
+/* ---- P2: sitemap, footer, structured data and robots (SEO rules IDX-09, LINK-05, SD-05, SD-07, SD-10, PAG-12) ---- */
+
+/** The GitHub repository of the project. */
+export const REPO_URL = 'https://github.com/ahmetkorkmaz3/incili-gastronomi-rehberi-harita';
+
+/** The XML sitemap: the home page and every restaurant page. Only clean URLs, no query. */
+export function sitemapXml(data: Restaurant[]): string {
+  const slugs = slugMap(data);
+  const urls = [SITE_URL, ...staticOrder(data).map((r) => `${SITE_URL}restoran/${slugs.get(r.id)}/`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${escapeHtml(u)}</loc></url>`).join('\n')}
+</urlset>
+`;
+}
+
+/** The footer of every page. The group names are not headings (HDG-09). The links go to real pages, never to a filter URL. */
+export function footerHtml(data: Restaurant[], base: string): string {
+  const slugs = slugMap(data);
+  const top = staticOrder(data).filter((r) => r.category === 'p5');
+  const e = escapeHtml;
+  return `<footer class="site-footer" id="site-footer">
+<div class="site-footer__group"><p class="site-footer__title">5 İnci restoranlar</p><ul>${top
+    .map((r) => `<li><a href="${restaurantPath(base, slugs.get(r.id)!)}" title="${e(`${r.name}, ${r.city}`)}">${e(r.name)}</a> <span>${e(r.city)}</span></li>`)
+    .join('')}</ul></div>
+<div class="site-footer__group"><p class="site-footer__title">Proje</p><ul><li><a href="${base}" title="İncili Gastronomi Rehberi 2027 haritası">Harita</a></li><li><a href="${REPO_URL}" title="Projenin kaynak kodu GitHub'da" target="_blank" rel="noopener">Kaynak kod</a></li></ul></div>
+<p class="site-footer__note">Bağımsız proje · Resmî site değildir. Veri: İncili Gastronomi Rehberi 2027.</p>
+</footer>`;
+}
+
+const ORG_ID = `${SITE_URL}#organization`;
+const WEBSITE_ID = `${SITE_URL}#website`;
+
+/** The project, not the publisher of the guide: the site is not the official site of the guide. */
+const organization = {
+  '@type': 'Organization',
+  '@id': ORG_ID,
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: { '@type': 'ImageObject', url: `${SITE_URL}apple-touch-icon.png` },
+  description: 'Bağımsız bir proje. İncili Gastronomi Rehberi 2027 restoranlarını bir haritada gösterir. Resmî site değildir.',
+};
+
+const website = { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE_NAME, url: SITE_URL, inLanguage: 'tr-TR', publisher: { '@id': ORG_ID } };
+
+/** One JSON-LD block with one @graph. "<" is escaped, so no text can close the script tag. */
+const jsonLdBlock = (graph: object[]): string =>
+  `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+
+/** The structured data of the home page: Organization, WebSite and the WebPage. */
+export function homeJsonLd(title: string, description: string): string {
+  return jsonLdBlock([
+    organization,
+    website,
+    { '@type': 'WebPage', '@id': `${SITE_URL}#webpage`, url: SITE_URL, name: title, description, inLanguage: 'tr-TR', isPartOf: { '@id': WEBSITE_ID }, about: { '@id': ORG_ID } },
+  ]);
+}
+
+/** The structured data of a restaurant page. Only the data that the page shows: no rating, no review. */
+export function restaurantJsonLd(r: Restaurant, slug: string): string {
+  const url = `${SITE_URL}restoran/${slug}/`;
+  const place: Record<string, unknown> = {
+    '@type': 'Restaurant',
+    '@id': `${url}#restaurant`,
+    name: r.name,
+    url,
+    address: { '@type': 'PostalAddress', streetAddress: r.address || undefined, addressLocality: r.district || r.city, addressRegion: r.city, addressCountry: 'TR' },
+    geo: { '@type': 'GeoCoordinates', latitude: r.lat, longitude: r.lng },
+    telephone: r.phone || undefined,
+    servesCuisine: r.cuisine || undefined,
+    priceRange: r.price || undefined,
+  };
+  return jsonLdBlock([
+    organization,
+    website,
+    { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: restaurantTitle(r), description: restaurantDescription(r), inLanguage: 'tr-TR', isPartOf: { '@id': WEBSITE_ID }, about: { '@id': `${url}#restaurant` } },
+    place,
+  ]);
+}
+
+/** A filter or a shared map in the link: the page gets "noindex, follow". The plain page has no robots tag (PAG-12). */
+export function setRobots(doc: Document, noindex: boolean): void {
+  let tag = doc.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (!noindex) {
+    tag?.remove();
+    return;
+  }
+  if (!tag) {
+    tag = doc.createElement('meta');
+    tag.name = 'robots';
+    doc.head.append(tag);
+  }
+  tag.content = 'noindex, follow';
 }
