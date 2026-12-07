@@ -13,10 +13,6 @@ import { openShareDialog, shareUrl } from './share';
 import { readUrl, sharedMapUrl, writeUrl } from './url';
 import { loadCloudflare } from './analytics';
 import { createChecklist } from './checklist';
-import { inject } from '@vercel/analytics';
-
-// Vercel Web Analytics. It sends data only when the site runs on Vercel.
-inject();
 
 // Only the built site counts visits, so local work does not show in the panel.
 if (import.meta.env.PROD) loadCloudflare();
