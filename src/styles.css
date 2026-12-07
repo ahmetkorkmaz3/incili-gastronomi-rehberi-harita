@@ -1,0 +1,1265 @@
+/* Direction: a wine-coloured frame, the colour of the book cover, with the map inside it.
+   The title sits on the frame at the top, the filters on the frame at the bottom.
+   Inside the frame the map is calm and neutral: white Turkey, grey sea and neighbours.
+   Strong colour on the map only for the pearl ratings. */
+:root {
+  --frame: #6a2c44;
+  --frame-dark: #4c1d30;
+  --ink: #1d1d1b;
+  --ink-soft: #6b6b66;
+  --line: rgba(0, 0, 0, 0.09);
+  --panel: #ffffff;
+  --hover: #f3f3f1;
+  /* The accent colour for links and the selected card */
+  --red: #8a3459;
+  --p5: #4a1830;
+  --p4: #6e2846;
+  --p3: #94456a;
+  --p2: #b07a92;
+  --p1: #8c8487;
+  /* A pearl: white with a soft shine */
+  --pearl: radial-gradient(circle at 34% 30%, #fff 0 18%, #f1ecef 45%, #c9bcc3 100%);
+  /* The colour for "Gittim": the restaurants the user went to */
+  --went: #1f7a4d;
+  --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px -6px rgba(0, 0, 0, 0.16);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The frame: the red space around the map */
+  --frame-side: 20px;
+  --frame-top: calc(96px + env(safe-area-inset-top));
+  --frame-bottom: calc(84px + env(safe-area-inset-bottom));
+  /* The list on the left of the map */
+  --list-width: 380px;
+  --list-gap: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--frame);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.modal-open { overflow: hidden; }
+
+/* The map: a window inside the red frame */
+#map {
+  position: fixed;
+  top: var(--frame-top);
+  left: calc(var(--frame-side) + var(--list-width) + var(--list-gap));
+  right: var(--frame-side);
+  bottom: var(--frame-bottom);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #e8ebec;
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 24px 48px -24px rgba(40, 0, 8, 0.6);
+}
+
+.leaflet-container { font-family: var(--sans); background: #e8ebec; }
+
+/* Zoomed out, a dim layer covers the base map and Turkey shows in white on top.
+   Zoomed in (map--close), both fade out and the full street map shows. */
+.land-dim { fill: #dde2e5; fill-opacity: 0.55; }
+.province { fill: #fff; stroke: #e2e2df; stroke-linejoin: round; }
+.leaflet-land-pane { transition: opacity 0.35s ease; }
+.map--close .leaflet-land-pane { opacity: 0; }
+
+.load-error {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  font: italic 22px var(--serif);
+  color: var(--red);
+}
+
+/* The list: cards of the restaurants in the map view, on the left of the map */
+.list {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: var(--frame-top);
+  left: var(--frame-side);
+  bottom: var(--frame-bottom);
+  width: var(--list-width);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 24px 48px -24px rgba(40, 0, 8, 0.6);
+}
+
+.list__items {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  align-content: start;
+}
+
+.list__head {
+  margin: 10px 4px 2px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.list__head:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
+
+.list__empty {
+  margin: 0;
+  padding: 32px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.card {
+  position: relative;
+  border-radius: 18px;
+  transition: background 0.15s ease;
+}
+
+.card__hit {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 52px 10px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover { background: var(--hover); }
+.card__hit:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* The card the map zoomed to. A second click opens the details. */
+.card.is-selected { background: #f8eef2; box-shadow: inset 0 0 0 2px var(--red); }
+
+.card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.card__media {
+  --c: var(--p1);
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  color: #fff;
+}
+
+.card--p5 .card__media { --c: var(--p5); }
+.card--p4 .card__media { --c: var(--p4); }
+.card--p3 .card__media { --c: var(--p3); }
+.card--p2 .card__media { --c: var(--p2); }
+
+.card__num { font: 600 24px/1 var(--serif); font-variation-settings: 'SOFT' 60, 'opsz' 72; }
+.card__pearl { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; }
+
+
+.card__new {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: 700 9px/1 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.card__body { display: grid; gap: 4px; min-width: 0; }
+
+.card__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+
+.card__name {
+  font: 600 18px/1.15 var(--serif);
+  font-variation-settings: 'SOFT' 30, 'opsz' 72;
+  letter-spacing: -0.01em;
+}
+
+/* Pearls: a row of small white spheres. */
+.pearl {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--pearl);
+  box-shadow: 0 0 0 1px rgba(60, 20, 40, 0.18), 0 1px 2px rgba(60, 20, 40, 0.25);
+}
+
+.pearls { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pearls--big { gap: 8px; }
+.pearls--big .pearl { width: 22px; height: 22px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 3px 8px rgba(0, 0, 0, 0.3); }
+
+.card__meta { font-size: 12.5px; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The "Gittim" button: on the photo of a card, and under the tags in the details. */
+.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 6px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font: 600 12px/1 var(--sans);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s var(--ease);
+}
+
+.visit svg {
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 50%;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  box-shadow: inset 0 0 0 1.5px var(--ink-soft);
+}
+
+.visit:hover { transform: scale(1.04); }
+.visit:active { transform: scale(0.96); }
+.visit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.visit.is-on { background: var(--went); color: #fff; }
+.visit.is-on svg { background: #fff; stroke: var(--went); box-shadow: none; animation: pop 0.25s var(--ease); }
+
+.card__visit { position: absolute; top: 50%; right: 10px; padding: 7px; transform: translateY(-50%); }
+.card__visit:hover { transform: translateY(-50%) scale(1.04); }
+.card__visit:active { transform: translateY(-50%) scale(0.96); }
+.card__visit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.card__visit svg { width: 20px; height: 20px; }
+
+.visit--modal { margin-top: 12px; box-shadow: inset 0 0 0 1.5px var(--line); background: #fff; font-size: 13px; padding: 8px 14px 8px 9px; }
+.visit--modal.is-on { box-shadow: none; background: var(--went); }
+
+.card.is-visited .card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--went);
+}
+
+/* The top of the list: search and the "all / visited" switch. */
+.list__top {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.search:focus-within { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+
+.search svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; }
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px var(--sans);
+  outline: none;
+}
+
+.search input::placeholder { color: var(--ink-soft); }
+
+.list__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 11px; background: var(--hover); }
+
+.list__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+}
+
+.list__tab[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.list__tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.list__tab-count {
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--went);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* The bar under the list: the count of visited restaurants and the share button. */
+.share-bar[hidden] { display: none; }
+
+.share-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.share-bar__info { flex: 1; display: grid; gap: 6px; min-width: 0; }
+.share-bar__text { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+.share-bar__text strong { font: 700 18px/1 var(--serif); color: var(--ink); }
+.share-bar__text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.share-bar__track { display: block; height: 4px; border-radius: 99px; background: var(--hover); overflow: hidden; }
+.share-bar__track span { display: block; height: 100%; border-radius: inherit; background: var(--went); transition: width 0.4s var(--ease); }
+
+.share-bar__button {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 700 13px var(--sans);
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(200, 16, 46, 0.7);
+}
+
+.share-bar__button:hover { background: var(--frame-dark); }
+.share-bar__button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.share-bar.is-pulse .share-bar__button { animation: nudge 0.5s var(--ease); }
+
+@keyframes nudge { 40% { transform: scale(1.08); } }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The share window */
+.modal__card--share { width: min(600px, 100%); }
+.share { display: grid; gap: 14px; }
+.share__eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
+.share .modal__title { margin: -8px 0 0; }
+.share__cheer { margin: -4px 0 0; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+.share__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 11px; background: var(--hover); }
+
+.share__tab {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 600 14px var(--sans);
+  cursor: pointer;
+}
+
+.share__tab[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+.share__preview {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f1efec;
+}
+
+.share__preview img { display: block; max-width: 100%; border-radius: 8px; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45); }
+.share__preview[data-format='instagram'] img { max-height: min(54vh, 520px); }
+.share__loading { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.share__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.share__button {
+  flex: 1 1 auto;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink);
+  font: 700 14px var(--sans);
+  cursor: pointer;
+}
+
+.share__button:hover { background: #e8e6e2; }
+.share__button.is-primary { background: var(--red); color: #fff; }
+.share__button.is-primary:hover { background: var(--frame-dark); }
+.share__button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.share__hint { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+.share__hint.is-done { padding: 10px 12px; border-radius: 10px; background: #e6f2ec; color: var(--ink); }
+.share__hint a { color: var(--red); font-weight: 700; }
+.share__hint kbd { padding: 1px 6px; border-radius: 5px; background: #fff; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.15); font: 600 12px var(--sans); }
+
+/* The link to the user's map, at the bottom of the share window */
+.share__link { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.share__link-title { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.share__link-row { display: flex; gap: 6px; }
+.share__link-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--ink);
+  font: 500 13px var(--sans);
+}
+.share__link-input:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+.share__link-copy {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font: 700 13px var(--sans);
+  cursor: pointer;
+}
+.share__link-copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.share__link-note { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+
+/* The banner on a shared map: whose marks show, and the buttons to keep them or to go back. */
+.shared-banner {
+  position: fixed;
+  z-index: 1002;
+  top: calc(var(--frame-top) + 12px);
+  left: calc(var(--frame-side) + var(--list-width) + var(--list-gap) + 12px);
+  max-width: min(460px, calc(100vw - var(--frame-side) * 2 - var(--list-width) - var(--list-gap) - 84px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+  animation: fade-in 0.3s var(--ease) both;
+}
+.shared-banner[hidden] { display: none; }
+.shared-banner__text { flex: 1 1 180px; margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.shared-banner__text strong { display: block; font: 600 17px/1.2 var(--serif); color: var(--ink); }
+.shared-banner__actions { display: flex; gap: 6px; }
+.shared-banner__button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink);
+  font: 700 12px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shared-banner__button.is-primary { background: var(--went); color: #fff; }
+.shared-banner__button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* On a shared map the marks belong to someone else: no "Gittim" buttons. */
+.is-shared .visit { display: none; }
+
+/* The list and map toggle. Only on a phone. */
+.view-toggle { display: none; }
+
+/* Title, on the red at the top */
+.hero {
+  position: fixed;
+  z-index: 1000;
+  top: env(safe-area-inset-top);
+  left: calc(var(--frame-side) + 4px);
+  right: calc(var(--frame-side) + 4px);
+  height: calc(var(--frame-top) - env(safe-area-inset-top));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'title button' 'count button';
+  align-content: center;
+  align-items: center;
+  column-gap: 16px;
+  color: #fff;
+  animation: fade-in 0.4s var(--ease) both;
+}
+
+.hero__title {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-weight: inherit;
+}
+
+.hero__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 11px/1 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.hero__logo { display: block; width: 18px; height: 18px; border-radius: 50%; }
+
+/* The note that this is not the official site of the guide */
+.hero__unofficial {
+  margin-left: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  font: 500 10px/1 var(--sans);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.hero__place {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 600 30px/1 var(--serif);
+  font-variation-settings: 'SOFT' 30, 'opsz' 72;
+  letter-spacing: -0.02em;
+}
+
+.hero__year {
+  font: 500 15px/1 var(--sans);
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.hero__count {
+  grid-area: count;
+  margin: 6px 0 0;
+  min-height: 1em;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.legend-button {
+  grid-area: button;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: 500 13px/1.2 var(--sans);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.legend-button__i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 10px/1 var(--serif);
+}
+
+.legend-button:hover { background: rgba(255, 255, 255, 0.12); border-color: #fff; }
+.legend-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Filters, on the red at the bottom. They work like tabs: the chosen chip is white,
+   the others are light glass on the red. "Tümü" is on at the start. */
+.dock {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  height: calc(var(--frame-bottom) - env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  transform: translateX(-50%);
+  animation: fade-in 0.4s 0.1s var(--ease) both;
+}
+
+.chip {
+  --c: var(--p1);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 500 14px/1 var(--sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.chip--all { padding-left: 16px; font-weight: 600; }
+
+.chip--p5 { --c: var(--p5); }
+.chip--p4 { --c: var(--p4); }
+.chip--p3 { --c: var(--p3); }
+.chip--p2 { --c: var(--p2); }
+
+.chip__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font: 700 12px/1 var(--serif);
+  transition: background 0.15s ease;
+}
+
+.chip__short { display: none; }
+.chip__count { font-size: 13px; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
+.chip__icon { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+
+.chip[aria-pressed='true'] {
+  background: #fff;
+  border-color: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 12px -4px rgba(40, 0, 8, 0.5);
+}
+.chip[aria-pressed='true'] .chip__count { color: var(--ink-soft); }
+.chip[aria-pressed='true'] .chip__icon { box-shadow: none; }
+
+@media (hover: hover) {
+  .chip:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.6); }
+  .chip[aria-pressed='true']:hover { background: #f6f1f1; }
+}
+.chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Pins. The tip of each pin sits on the restaurant. */
+.pin-icon { background: none; border: 0; }
+
+.pin {
+  --c: var(--p1);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  animation: pop 0.3s var(--ease) both;
+  transition: transform 0.2s var(--ease);
+}
+
+.pin:hover { transform: scale(1.12); }
+
+/* The pin of the card under the pointer in the list */
+.pin.is-highlight { transform: scale(1.3); }
+.pin.is-highlight .pin__photo { box-shadow: 0 0 0 3px var(--ink), 0 10px 20px -6px rgba(0, 0, 0, 0.5); }
+.cluster.is-highlight { background: var(--red); transform: scale(1.15); }
+
+.pin--p5 { --c: var(--p5); }
+.pin--p4 { --c: var(--p4); }
+.pin--p3 { --c: var(--p3); }
+.pin--p2 { --c: var(--p2); }
+
+/* Every pin: a square tile with very soft corners in a white ring, on a white pointer.
+   The tile has the rating colour and shows the number of pearls. */
+.pin__photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 34%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--c), 0 6px 14px -4px rgba(0, 0, 0, 0.45);
+}
+
+.pin--photo::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 14px;
+  height: 11px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 1px 0 var(--c));
+}
+
+.pin__num { font: 600 15px/1 var(--serif); font-variation-settings: 'opsz' 72; transform: translateX(-2px); }
+.pin--p5 .pin__num { font-size: 20px; }
+.pin--p4 .pin__num { font-size: 17px; }
+.pin__pearl { position: absolute; right: 3px; bottom: 3px; width: 7px; height: 7px; }
+.pin--p5 .pin__pearl { width: 9px; height: 9px; }
+
+.pin__check {
+  position: absolute;
+  bottom: 4px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--went);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.pin__check svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* One and two pearl restaurants are many, so their pins are a little quieter */
+.pin--p1 .pin__photo, .pin--p2 .pin__photo { border-width: 2px; }
+
+/* The user's location: a blue dot with a soft ring, as in phone map apps */
+.user-icon { background: none; border: 0; pointer-events: none; }
+
+.user-dot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.user-dot::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: rgba(26, 115, 232, 0.18);
+  animation: user-pulse 2.4s ease-out infinite;
+}
+
+@keyframes user-pulse {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+
+/* "Go to my location" button, under the zoom buttons */
+.locate-control { margin-top: 8px !important; }
+
+.locate-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.locate-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.locate-button__dot { fill: currentColor; stroke: none; }
+.locate-button:hover { background: var(--hover); }
+.locate-button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.locate-button.is-busy { color: #1a73e8; animation: blink 1s ease-in-out infinite; }
+
+@keyframes blink { 50% { opacity: 0.4; } }
+
+/* After the first load, pins and clusters show at once, with no pop-in. */
+.map--ready .pin,
+.map--ready .cluster { animation: none; }
+
+/* Clusters: a dark disc with a white number, like the clusters of a phone map app. */
+.cluster-icon { background: none; border: 0; }
+
+.cluster {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--frame-dark);
+  color: #fff;
+  font: 600 13px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 10px -2px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  animation: pop 0.3s var(--ease) both;
+  transition: transform 0.2s var(--ease);
+}
+
+.cluster:hover { transform: scale(1.08); }
+
+/* Leaflet controls */
+.leaflet-top.leaflet-right { top: 14px; right: 14px; }
+.leaflet-top.leaflet-right .leaflet-control { margin: 0; }
+
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 20px/38px var(--sans);
+}
+
+.leaflet-bar a:hover { background: var(--hover); color: var(--ink); }
+.leaflet-bar a:first-child { border-bottom: 1px solid var(--line); }
+
+.leaflet-control-attribution {
+  margin: 0 8px 6px 0 !important;
+  padding: 2px 8px !important;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.leaflet-container .leaflet-control-attribution a { color: var(--ink); }
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(30, 8, 18, 0.5);
+  animation: fade 0.2s ease;
+}
+
+.modal__card {
+  --c: var(--p1);
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.3s var(--ease);
+  scrollbar-width: none;
+}
+
+.modal__card::-webkit-scrollbar { display: none; }
+
+.modal__card--p5 { --c: var(--p5); }
+.modal__card--p4 { --c: var(--p4); }
+.modal__card--p3 { --c: var(--p3); }
+.modal__card--p2 { --c: var(--p2); }
+
+.modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.modal__close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.modal__close:hover { background: var(--hover); }
+.modal__close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The top of the details: a band in the rating colour with the pearls */
+.modal__band {
+  display: flex;
+  align-items: center;
+  height: 84px;
+  padding: 0 24px;
+  background: radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 70%);
+}
+
+.modal__body { padding: 20px 24px 24px; }
+
+.info { display: grid; gap: 10px; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); }
+.info__row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; font-size: 14px; line-height: 1.45; }
+.info__row dt { color: var(--ink-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding-top: 2px; }
+.info__row dd { margin: 0; }
+.info__row a { color: var(--red); font-weight: 600; text-decoration: none; }
+.info__row a:hover { text-decoration: underline; }
+.info__soft { color: var(--ink-soft); font-size: 13px; }
+
+.modal__note { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #f6f0f3; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.modal__source { margin: 14px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+.modal__tags { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c, var(--p1));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tag::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tag--p5 { --c: var(--p5) !important; }
+.tag--p4 { --c: var(--p4) !important; }
+.tag--p3 { --c: var(--p3) !important; }
+.tag--p2 { --c: var(--p2) !important; }
+.tag--p1 { --c: var(--p1) !important; }
+
+.tag--new { padding: 3px 7px; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); }
+.tag--new::before { display: none; }
+
+.modal__title {
+  margin: 10px 0 4px;
+  font: 600 28px/1.1 var(--serif);
+  font-variation-settings: 'SOFT' 60, 'opsz' 72;
+  letter-spacing: -0.015em;
+}
+
+.modal__city { margin: 0; font-size: 15px; color: var(--ink-soft); }
+
+.modal__about { margin: 14px 0 0; font-size: 15px; line-height: 1.55; }
+
+.modal__meta {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.modal__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.modal__link:hover { background: #000; }
+.modal__arrow { transition: transform 0.2s var(--ease); }
+.modal__link:hover .modal__arrow { transform: translateX(3px); }
+.modal__link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Category guide */
+.modal__card--legend { width: min(500px, 100%); }
+.legend { padding-top: 28px; }
+
+.legend__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.legend .modal__title { margin-top: 8px; padding-right: 40px; font-size: 26px; }
+
+.legend__list { margin: 18px 0 0; padding: 0; list-style: none; }
+
+.legend__row {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.legend__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font: 700 14px/1 var(--serif);
+}
+
+.legend__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  font: 600 18px/1.15 var(--serif);
+}
+
+.legend__count { font: 500 12px/1 var(--sans); color: var(--ink-soft); }
+.legend__meaning { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
+.legend__detail { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+
+.legend__note {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes sheet { from { transform: translateY(100%); } }
+
+/* Tablet and phone */
+@media (max-width: 900px) {
+  :root { --frame-side: 10px; --list-width: 300px; --list-gap: 10px; }
+  .card__name { font-size: 18px; }
+  .hero__place { font-size: 26px; }
+  .leaflet-top.leaflet-right { top: 10px; right: 10px; }
+
+  .leaflet-control-attribution { max-width: calc(100vw - 20px); margin-right: 10px !important; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .modal { place-items: end stretch; padding: 0; }
+  .modal__card {
+    width: 100%;
+    max-height: 90vh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: sheet;
+  }
+  .modal__title { font-size: 26px; }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --frame-side: 8px;
+    --frame-top: calc(84px + env(safe-area-inset-top));
+    --frame-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  #map { left: var(--frame-side); border-radius: 14px; }
+  .shared-banner { left: calc(var(--frame-side) + 8px); right: calc(var(--frame-side) + 60px); top: calc(var(--frame-top) + 8px); max-width: none; padding: 10px 12px; }
+  .is-shared .card__hit { padding-right: 6px; }
+
+  /* The list covers the map box. The map stays in place, so Leaflet keeps its size. */
+  .list { left: var(--frame-side); right: var(--frame-side); width: auto; border-radius: 14px; visibility: hidden; }
+  .show-list .list { visibility: visible; }
+
+  .view-toggle {
+    position: fixed;
+    z-index: 1001;
+    /* Bottom-aligned with the "i" button, below the brand line, so the "Resmî site değildir" label stays clear. */
+    top: calc(var(--frame-top) - 45px);
+    right: calc(var(--frame-side) + 52px);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 13px/1 var(--sans);
+    cursor: pointer;
+    box-shadow: 0 4px 12px -4px rgba(40, 0, 8, 0.5);
+  }
+  .view-toggle__count {
+    min-width: 20px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+  }
+  .view-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* The brand line does not wrap. minmax(0, …) stops it from pushing the "i" button off the screen. */
+  .hero { grid-template-columns: minmax(0, 1fr) auto; align-content: stretch; padding: 8px 0 10px; }
+  .legend-button { align-self: end; }
+  .hero__place { font-size: 24px; }
+  .hero__brand { white-space: nowrap; }
+  .hero__unofficial-long { display: none; }
+  .hero__year { font-size: 13px; }
+  .hero__count { margin-top: 4px; font-size: 12px; }
+  /* Only the "i" on the phone. The button keeps its full name for screen readers. */
+  .legend-button { padding: 8px; }
+  .legend-button > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .list__items { gap: 2px; padding: 6px; }
+  .card, .card__hit { border-radius: 14px; }
+  .card__hit { grid-template-columns: 48px 1fr; gap: 12px; padding: 6px 48px 6px 6px; }
+  .card__name { font-size: 17px; }
+  .list__top { gap: 6px; padding: 8px 8px 6px; }
+  .search input { height: 40px; }
+  .share-bar { padding: 10px 12px; }
+
+  /* Six buttons in one row: "Tümü" and the five ratings, each with icon and count. */
+  .dock {
+    left: 8px;
+    right: 8px;
+    display: grid;
+    grid-template-columns: 1fr repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    width: auto;
+    transform: none;
+  }
+  .chip {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 62px;
+    padding: 6px 2px;
+    border-radius: 14px;
+    font-size: 12px;
+  }
+  .chip--all { padding-left: 2px; }
+  .chip__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .chip__short { display: block; }
+  .chip__count { font-size: 11px; }
+}
+
+/* A wide screen (1180 px and up): the filters move to the top, left of the legend button.
+   The red space at the bottom is then only a thin frame. */
+@media (max-width: 360px) {
+  .view-toggle { padding: 9px 10px; gap: 5px; }
+}
+
+@media (min-width: 1180px) {
+  :root { --frame-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .hero {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: 'title dock button' 'count dock button';
+  }
+  .dock {
+    grid-area: dock;
+    position: static;
+    height: auto;
+    width: auto;
+    transform: none;
+  }
+  .legend-button { white-space: nowrap; }
+}
+
+/* Not enough room for the long brand line on a medium wide screen. */
+@media (min-width: 1180px) and (max-width: 1439px) {
+  .hero__brand { white-space: nowrap; }
+  .hero__unofficial-long { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

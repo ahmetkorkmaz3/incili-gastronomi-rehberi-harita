@@ -1,0 +1,16 @@
+{
+  "ritmo-istanbul-istanbul": {
+    "placeId": null
+  },
+  "the-barn-restaurant-istanbul": {
+    "placeId": null
+  },
+  "tershane-karakoy-istanbul": {
+    "placeId": null
+  },
+  "ahtapotcu-mehmet-usta-marmaris": {
+    "lat": 36.6452,
+    "lng": 28.0958,
+    "precision": "district"
+  }
+}

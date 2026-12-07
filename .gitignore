@@ -1,0 +1,9 @@
+node_modules
+dist
+.superpowers
+.DS_Store
+.env
+.env.local
+
+# Screenshots and snapshots from the Playwright test tools
+.playwright-mcp/
