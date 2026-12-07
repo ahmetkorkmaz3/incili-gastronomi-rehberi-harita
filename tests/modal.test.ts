@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, afterEach } from 'vitest';
-import { renderModal, openModal, closeModal, isModalOpen, mapsUrl, telUrl } from '../src/modal';
+import { renderModal, openModal, closeModal, isModalOpen, mapsUrl, telUrl, showPhotos, creditHtml } from '../src/modal';
 import { restaurant } from './fixtures';
 
 afterEach(() => closeModal());
@@ -57,6 +57,41 @@ describe('renderModal', () => {
   it('escapes the restaurant name', () => {
     const el = renderModal(restaurant({ name: '<img src=x onerror=alert(1)>' }));
     expect(el.querySelector('img[src="x"]')).toBeNull();
+  });
+});
+
+describe('showPhotos', () => {
+  const photos = [
+    { src: 'https://img/1', width: 4, height: 3, author: { displayName: 'Ali', uri: 'https://maps.google.com/ali' } },
+    { src: 'https://img/2', width: 4, height: 3, author: { displayName: '<b>Ayşe</b>' } },
+  ];
+
+  it('puts a gallery with the credit in place of the band', () => {
+    const el = renderModal(restaurant());
+    showPhotos(el, restaurant(), photos);
+    expect(el.querySelector('.modal__band')).toBeNull();
+    expect(el.querySelectorAll('.gallery img')).toHaveLength(2);
+    expect(el.querySelector('.gallery__credit')!.textContent).toBe('Fotoğraf: Ali · Google Maps');
+    expect(el.querySelector('.gallery__credit a')!.getAttribute('href')).toBe('https://maps.google.com/ali');
+    expect(el.querySelector('.modal__hero-pearls .pearl')).not.toBeNull();
+  });
+
+  it('moves the counter and the credit with the arrows', () => {
+    const el = renderModal(restaurant());
+    showPhotos(el, restaurant(), photos);
+    (el.querySelector('[aria-label="Sonraki görsel"]') as HTMLButtonElement).click();
+    expect(el.querySelector('.gallery__current')!.textContent).toBe('2');
+    expect(el.querySelector('.gallery__credit')!.innerHTML).toContain('&lt;b&gt;Ayşe');
+  });
+
+  it('shows no arrows for one photo', () => {
+    const el = renderModal(restaurant());
+    showPhotos(el, restaurant(), photos.slice(0, 1));
+    expect(el.querySelector('.gallery__arrow')).toBeNull();
+  });
+
+  it('writes only "Google Maps" when there is no author', () => {
+    expect(creditHtml({ src: '', width: 1, height: 1, author: null })).toBe('Google Maps');
   });
 });
 
