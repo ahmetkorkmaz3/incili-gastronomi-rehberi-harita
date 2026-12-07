@@ -15,7 +15,11 @@ Bu proje, [michelin-turkiye-harita](https://github.com/ahmetkorkmaz3/michelin-tu
 - **Liste ve arama.** Arama kutusu ad, bölge, semt, mutfak ve inci içinde arar. Türkçe harfler olmadan da bulur.
 - **Detay penceresi.** Adres, rezervasyon telefonu, saatler, fiyat aralığı ve Google Haritalar bağlantısı. Konum yalnızca semt düzeyindeyse pencere bunu söyler.
 - **Restoran görselleri.** Detay penceresi açılınca site Google Maps'ten restoranın görsellerini ister. Ayrıntılar aşağıda.
-- **Gittim işareti, paylaşım görseli ve harita bağlantısı.** Michelin sürümündeki gibi çalışır.
+- **Konuma göre açılış.** Site konum izni ister. İzin verilirse harita en yakın restoranları gösterir.
+- **Gittim işareti.** İşaretler tarayıcıda (`localStorage`) saklanır ve sunucuya gitmez. Haritada yeşil bir tik olarak görünür. Liste panelindeki "İşaretliler" sekmesi yalnızca işaretli restoranları gösterir.
+- **Paylaşım görseli.** "Haritanı paylaş" düğmesi X (1200×675) ve Instagram hikâyesi (1080×1920) için bir görsel çizer. Görselde gittiğin restoranların haritası ve inci sayıları vardır.
+- **Haritanın bağlantısı.** Paylaşım penceresinde kişisel bir bağlantı var: `?harita=…`. Bağlantıyı açan kişi o haritayı görür ve işaretleri kendi haritasına ekleyebilir. Bağlantı aynı zamanda bir yedektir.
+- **Adres çubuğu.** Seçili inciler (`?kategori=p5,p4`) ve açık restoran (`?restoran=12`) adreste görünür. Geri tuşu açık restoranı kapatır.
 
 Bu site ticari değildir ve rehberin resmî sitesi değildir. Veri İncili Gastronomi Rehberi'ne aittir. Site ve repo, rehberdeki açıklama metinlerini içermez. Ayrıştırıcı bu metinleri yalnızca restoran adlarının yazımı için okur ve kaydetmez.
 
