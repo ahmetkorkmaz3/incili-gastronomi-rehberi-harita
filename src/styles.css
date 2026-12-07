@@ -964,6 +964,90 @@ body.modal-open { overflow: hidden; }
 
 .modal__body { padding: 20px 24px 24px; }
 
+/* The photos from Google Maps: they take the place of the band when they load. */
+.modal__hero { position: relative; animation: fade 0.3s ease; }
+
+.gallery {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--c) 30%, #eee);
+}
+
+.gallery::-webkit-scrollbar { display: none; }
+
+.gallery img {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+
+/* The pearls sit on the photo, on a soft dark shade at the bottom. */
+.modal__hero-pearls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  padding: 28px 20px 12px;
+  background: linear-gradient(transparent, rgba(20, 6, 12, 0.55));
+  pointer-events: none;
+}
+
+.gallery__arrow {
+  position: absolute;
+  top: 45%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: -18px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: opacity 0.2s ease;
+}
+
+.gallery__arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gallery__arrow--prev { left: 12px; }
+.gallery__arrow--next { right: 12px; }
+.gallery__arrow:disabled { opacity: 0; pointer-events: none; }
+.gallery__arrow:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.gallery__count {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: 600 11px/1 var(--sans);
+}
+
+/* The photo credit that Google asks for, under the photo */
+.gallery__credit {
+  margin: 0;
+  height: 28px;
+  padding: 0 14px;
+  overflow: hidden;
+  font: 500 11px/28px var(--sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+  background: #f6f3f4;
+}
+
+.gallery__credit a { color: inherit; }
+
 .info { display: grid; gap: 10px; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); }
 .info__row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; font-size: 14px; line-height: 1.45; }
 .info__row dt { color: var(--ink-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding-top: 2px; }
